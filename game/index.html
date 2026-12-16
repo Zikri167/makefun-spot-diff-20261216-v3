@@ -1,0 +1,296 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>A Thousand Lanterns — Night Market Spot the Difference</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E%F0%9F%8F%AE%3C/text%3E%3C/svg%3E">
+<style>
+  :root{
+    --ink:#2a1832; --plum:#1d1029; --plum2:#2c1a3e; --gold:#f5b942; --gold2:#ffd166;
+    --cream:#ffeecf; --red:#e8452c; --teal:#2e8a8a; --panel:#241536;
+  }
+  *{box-sizing:border-box; margin:0; padding:0; -webkit-tap-highlight-color:transparent}
+  html,body{height:100%}
+  body{
+    font-family:"Avenir Next","Segoe UI",system-ui,-apple-system,sans-serif;
+    background:
+      radial-gradient(1100px 520px at 50% -8%, #4a2560 0%, transparent 60%),
+      radial-gradient(700px 420px at 8% 110%, #3d1a3a 0%, transparent 55%),
+      radial-gradient(700px 420px at 94% 108%, #123c42 0%, transparent 55%),
+      linear-gradient(180deg,#1d1029,#150b20);
+    color:var(--cream); overflow:hidden; user-select:none;
+  }
+  #app{height:100dvh; display:flex; flex-direction:column; padding:8px 12px 8px; gap:7px; max-width:1560px; margin:0 auto}
+  /* ---------- header ---------- */
+  header{display:flex; align-items:center; gap:12px; min-height:54px}
+  .brand{display:flex; align-items:center; gap:10px; min-width:0}
+  .brand .lamp{font-size:30px; filter:drop-shadow(0 0 10px rgba(245,185,66,.75)); line-height:1}
+  .brand h1{font-family:Georgia,"Times New Roman",serif; font-size:21px; letter-spacing:.4px; color:var(--gold2); white-space:nowrap}
+  .brand p{font-size:11.5px; color:#d9c6e8; white-space:nowrap; margin-top:1px}
+  #sceneName{font-family:Georgia,serif; font-size:17px; color:#fff3da; text-align:right; white-space:nowrap}
+  #sceneSub{font-size:11.5px; color:#cbb4e0; text-align:right; white-space:nowrap}
+  .spacer{flex:1}
+  #counter{
+    display:flex; align-items:center; gap:10px; padding:7px 18px; border-radius:999px;
+    background:linear-gradient(180deg,#3a2154,#2a173f); border:2px solid var(--gold);
+    box-shadow:0 0 18px rgba(245,185,66,.28), inset 0 1px 0 rgba(255,240,210,.25);
+    font-weight:800; white-space:nowrap;
+  }
+  #counter .found{font-size:21px; color:#fff}
+  #counter .left{font-size:15px; color:var(--gold2); letter-spacing:.6px}
+  #counter .pips{display:flex; gap:3px}
+  #counter .pip{width:9px;height:9px;border-radius:50%;background:#4a3266;border:1.5px solid #8a6ab0}
+  #counter .pip.on{background:var(--gold);border-color:var(--gold2);box-shadow:0 0 7px rgba(245,185,66,.9)}
+  .stat{
+    min-width:86px; text-align:center; padding:5px 10px 6px; border-radius:12px;
+    background:rgba(44,26,62,.82); border:1.5px solid #5b3a7c;
+  }
+  .stat .k{font-size:9.5px; letter-spacing:1.6px; color:#c9a8e0; font-weight:700}
+  .stat .v{font-size:19px; font-weight:800; color:#fff; line-height:1.12; font-variant-numeric:tabular-nums}
+  .stat.warn .v{color:#ff7a5c}
+  #streakStat .v{color:var(--gold2)}
+  /* ---------- panels ---------- */
+  #stage{flex:1; display:flex; gap:12px; align-items:center; justify-content:center; min-height:0; position:relative}
+  .panelWrap{position:relative; height:100%; aspect-ratio:640/560; max-width:calc(50% - 6px)}
+  @media (max-aspect-ratio: 1280/760){ .panelWrap{height:auto; width:calc(50% - 6px)} }
+  .panelWrap canvas{
+    width:100%; height:100%; display:block; border-radius:14px; cursor:crosshair;
+    border:3px solid #8a6428; box-shadow:0 10px 34px rgba(0,0,0,.55), 0 0 0 1.5px #3a2154, inset 0 0 0 1px rgba(255,240,210,.2);
+    background:#241536; touch-action:none;
+  }
+  .panelTag{
+    position:absolute; top:10px; left:10px; z-index:3; pointer-events:none;
+    font-size:12px; font-weight:900; letter-spacing:2.2px; padding:4px 12px; border-radius:999px;
+    color:#2a1832; background:linear-gradient(180deg,var(--gold2),var(--gold));
+    box-shadow:0 3px 10px rgba(0,0,0,.45);
+  }
+  .panelTag.alt{background:linear-gradient(180deg,#7ad8d8,#2e8a8a); color:#0d2b2b}
+  .shake{animation:shake .38s ease}
+  @keyframes shake{0%,100%{transform:translateX(0)}20%{transform:translateX(-7px)}45%{transform:translateX(6px)}70%{transform:translateX(-4px)}88%{transform:translateX(2px)}}
+  /* ---------- footer ---------- */
+  footer{display:flex; align-items:center; gap:9px; min-height:46px}
+  .btn{
+    appearance:none; border:1.5px solid #7a529e; background:linear-gradient(180deg,#3a2154,#2a173f);
+    color:var(--cream); font:700 13.5px/1 inherit; padding:10px 15px; border-radius:11px; cursor:pointer;
+    display:inline-flex; align-items:center; gap:7px; white-space:nowrap; transition:transform .08s, border-color .15s, background .15s;
+  }
+  .btn:hover{border-color:var(--gold); background:linear-gradient(180deg,#472a66,#331d4d)}
+  .btn:active{transform:translateY(1px) scale(.98)}
+  .btn.on{background:linear-gradient(180deg,var(--gold2),var(--gold)); color:#2a1832; border-color:#ffe9b0}
+  .btn:disabled{opacity:.42; cursor:default; transform:none}
+  .btn .badge{background:var(--red); color:#fff; border-radius:999px; font-size:11px; padding:2px 7px; font-weight:900}
+  .btn.on .badge{background:#2a1832; color:var(--gold2)}
+  #modes{display:flex; gap:5px; padding:4px; border-radius:13px; background:rgba(36,21,54,.85); border:1.5px solid #5b3a7c}
+  #modes .btn{border:none; background:transparent; padding:8px 13px; border-radius:9px}
+  #modes .btn.on{background:linear-gradient(180deg,var(--gold2),var(--gold)); color:#2a1832}
+  #log{
+    flex:1; min-width:0; font-size:13.5px; color:#e8d8f7; padding:9px 14px; border-radius:11px;
+    background:rgba(36,21,54,.7); border:1.5px solid #4a3266; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;
+  }
+  #log b{color:var(--gold2)}
+  /* ---------- overlays ---------- */
+  .overlay{
+    position:absolute; inset:0; z-index:10; display:none; align-items:center; justify-content:center;
+    background:rgba(16,7,26,.72); backdrop-filter:blur(3px); border-radius:14px; padding:16px;
+  }
+  .overlay.show{display:flex}
+  .card{
+    background:linear-gradient(180deg,#33204e,#241536); border:2px solid var(--gold); border-radius:18px;
+    box-shadow:0 24px 60px rgba(0,0,0,.6), 0 0 34px rgba(245,185,66,.18);
+    padding:16px 24px; max-width:1060px; width:100%; max-height:100%; overflow:auto; text-align:center;
+  }
+  .card h2{font-family:Georgia,serif; font-size:27px; color:var(--gold2); letter-spacing:.4px}
+  .card .sub{color:#d9c6e8; font-size:13.5px; margin:4px 0 10px}
+  .card .row{display:flex; gap:10px; justify-content:center; flex-wrap:wrap; margin-top:16px}
+  .btn.big{font-size:16px; padding:13px 24px; border-radius:13px}
+  .btn.primary{background:linear-gradient(180deg,var(--gold2),var(--gold)); color:#2a1832; border-color:#ffe9b0}
+  .btn.primary:hover{background:linear-gradient(180deg,#ffe09a,#ffc44e)}
+  #mapGrid{display:grid; grid-template-columns:repeat(4,1fr); gap:9px; margin-top:8px}
+  .mapCell{
+    position:relative; border-radius:12px; overflow:hidden; cursor:pointer; text-align:left;
+    border:2.5px solid #5b3a7c; background:#1d1029; padding:0; font:inherit; color:var(--cream);
+    transition:border-color .15s, transform .12s;
+  }
+  .mapCell:hover{border-color:var(--gold); transform:translateY(-2px)}
+  .mapCell.current{border-color:var(--gold2); box-shadow:0 0 16px rgba(245,185,66,.45)}
+  .mapCell canvas{width:100%; height:74px; object-fit:cover; object-position:50% 38%; display:block}
+  .mapCell .cap{position:absolute; left:0; right:0; bottom:0; padding:14px 9px 6px;
+    background:linear-gradient(180deg,transparent,rgba(14,6,22,.92)); font-size:12.5px; font-weight:800}
+  .mapCell .stars{position:absolute; top:6px; right:8px; font-size:15px; letter-spacing:1.5px; color:var(--gold2);
+    background:rgba(20,10,32,.82); border:1px solid #8a6428; border-radius:999px; padding:1px 8px;
+    text-shadow:0 1px 5px rgba(0,0,0,.9)}
+  .mapCell .num{position:absolute; top:6px; left:8px; font-size:11px; font-weight:900; padding:2px 8px;
+    border-radius:999px; background:rgba(20,10,32,.8); color:var(--gold2); border:1px solid #8a6428}
+  .howto{display:grid; grid-template-columns:repeat(4,1fr); gap:11px; margin:14px 0 4px; text-align:left}
+  .howto div{background:rgba(36,21,54,.8); border:1.5px solid #5b3a7c; border-radius:12px; padding:11px 13px; font-size:13px; line-height:1.45; color:#e8d8f7}
+  .howto b{display:block; color:var(--gold2); font-size:13.5px; margin-bottom:3px}
+  .winStats{display:flex; gap:11px; justify-content:center; margin:12px 0 2px; flex-wrap:wrap}
+  .winStats .stat{min-width:112px; padding:9px 14px}
+  .winStats .v{font-size:24px}
+  .bigStars{font-size:44px; letter-spacing:8px; color:var(--gold); text-shadow:0 0 22px rgba(245,185,66,.65); line-height:1.15}
+  .bigStars .dim{color:#4a3266; text-shadow:none}
+  kbd{background:#1d1029; border:1px solid #7a529e; border-bottom-width:2.5px; border-radius:5px; padding:0 6px; font:700 11.5px inherit; color:var(--gold2)}
+  #toast{
+    position:absolute; left:50%; top:14px; transform:translate(-50%,-8px); z-index:20; pointer-events:none;
+    background:linear-gradient(180deg,#472a66,#2a173f); border:2px solid var(--gold); color:#fff3da;
+    font-weight:800; font-size:15px; padding:9px 20px; border-radius:999px; opacity:0; transition:opacity .22s, transform .22s;
+    box-shadow:0 10px 28px rgba(0,0,0,.5); white-space:nowrap;
+  }
+  #toast.show{opacity:1; transform:translate(-50%,0)}
+  @media (max-width:900px){
+    .brand p,#sceneSub{display:none}
+    .brand h1{font-size:16px}
+    .stat{min-width:64px} .stat .v{font-size:15px}
+    #counter .found{font-size:16px} #counter .pips{display:none}
+    .howto{grid-template-columns:repeat(2,1fr)}
+    #mapGrid{grid-template-columns:repeat(2,1fr)}
+  }
+</style>
+</head>
+<body>
+<div id="app">
+  <header>
+    <div class="brand">
+      <div class="lamp">🏮</div>
+      <div>
+        <h1>A Thousand Lanterns</h1>
+        <p>16 scenes · 192 differences · 5 modes</p>
+      </div>
+    </div>
+    <div class="spacer"></div>
+    <div id="counter" title="Differences found">
+      <span class="found" id="counterFound">0 of 12 found</span>
+      <span class="pips" id="counterPips"></span>
+      <span class="left" id="counterLeft">12 LEFT TO FIND</span>
+    </div>
+    <div class="spacer"></div>
+    <div class="stat" id="timeStat"><div class="k" id="timeLabel">TIME</div><div class="v" id="timeVal">0:00</div></div>
+    <div class="stat" id="streakStat"><div class="k">STREAK</div><div class="v" id="streakVal">×0</div></div>
+    <div class="stat"><div class="k">SCORE</div><div class="v" id="scoreVal">0</div></div>
+    <div>
+      <div id="sceneName">The Lantern Gate</div>
+      <div id="sceneSub">Scene 1 of 16</div>
+    </div>
+  </header>
+
+  <div id="stage">
+    <div class="panelWrap" id="wrapOrig">
+      <div class="panelTag">ORIGINAL</div>
+      <canvas id="cvOrig" width="1280" height="1120"></canvas>
+    </div>
+    <div class="panelWrap" id="wrapAlt">
+      <div class="panelTag alt">ALTERED</div>
+      <canvas id="cvAlt" width="1280" height="1120"></canvas>
+    </div>
+    <div id="toast"></div>
+
+    <div class="overlay" id="mapOverlay">
+      <div class="card">
+        <h2>🏮 The Night Market</h2>
+        <p class="sub" id="mapSub">Sixteen scenes, twelve differences in each — 192 in all. Pick a scene, pick a mode, light every lantern.</p>
+        <div id="mapModes" style="display:flex;gap:6px;justify-content:center;flex-wrap:wrap"></div>
+        <div id="mapGrid"></div>
+        <div class="row">
+          <button class="btn big primary" id="mapPlay">▶ Play this scene</button>
+          <button class="btn big" id="mapHow">How to play</button>
+          <button class="btn big" id="mapClose">Close</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="overlay" id="howOverlay">
+      <div class="card">
+        <h2>How to play</h2>
+        <p class="sub">The ALTERED panel hides <b>12 changes</b> from the ORIGINAL. Find them all.</p>
+        <div class="howto">
+          <div><b>👆 Tap either panel</b>Click or touch a difference on <b>either</b> picture. A numbered ring marks it on both.</div>
+          <div><b>⌨️ Keyboard</b><kbd>←↑↓→</kbd> move the reticle, <kbd>Tab</kbd> switches panel, <kbd>Enter</kbd> taps, <kbd>H</kbd> hint, <kbd>Z</kbd> zoom, <kbd>P</kbd> pause.</div>
+          <div><b>🔥 Streaks</b>Consecutive finds build your streak and pay more. A wrong tap breaks it and costs time or points.</div>
+          <div><b>🔍 Hint &amp; zoom</b>Hints make an unfound difference glow. The magnifier enlarges wherever you point.</div>
+        </div>
+        <div class="howto">
+          <div><b>Classic</b>Count-up clock, 3 hints.</div>
+          <div><b>Blitz</b>90 seconds, double points.</div>
+          <div><b>Zen</b>No clock, no penalties, endless hints.</div>
+          <div><b>Marathon &amp; Ember Rush</b>All 16 scenes in a row — or feed the dying lantern +7s per find.</div>
+        </div>
+        <div class="row"><button class="btn big primary" id="howClose">Got it — play</button></div>
+      </div>
+    </div>
+
+    <div class="overlay" id="winOverlay">
+      <div class="card" style="max-width:620px">
+        <div class="bigStars" id="winStars">★★★</div>
+        <h2 id="winTitle">Scene complete!</h2>
+        <p class="sub" id="winSub">All 12 differences found.</p>
+        <div class="winStats">
+          <div class="stat"><div class="k">TIME</div><div class="v" id="winTime">0:00</div></div>
+          <div class="stat"><div class="k">SCORE</div><div class="v" id="winScore">0</div></div>
+          <div class="stat"><div class="k">WRONG TAPS</div><div class="v" id="winWrong">0</div></div>
+          <div class="stat"><div class="k">BEST STREAK</div><div class="v" id="winStreak">0</div></div>
+        </div>
+        <div class="row">
+          <button class="btn big primary" id="winNext">Next scene ▶</button>
+          <button class="btn big" id="winReplay">↻ Replay</button>
+          <button class="btn big" id="winMap">🗺 Market map</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="overlay" id="finaleOverlay">
+      <div class="card" style="max-width:660px">
+        <div style="font-size:52px;line-height:1">🏮✨🏮</div>
+        <h2 id="finaleTitle">Keeper of the Thousandth Lantern</h2>
+        <p class="sub" id="finaleSub">All 192 differences found. The whole market glows because of you.</p>
+        <div class="winStats">
+          <div class="stat"><div class="k">TOTAL SCORE</div><div class="v" id="finaleScore">0</div></div>
+          <div class="stat"><div class="k">TOTAL TIME</div><div class="v" id="finaleTime">0:00</div></div>
+          <div class="stat"><div class="k">STARS</div><div class="v" id="finaleStars">0 / 48</div></div>
+        </div>
+        <div class="row">
+          <button class="btn big primary" id="finaleAgain">↻ Play again</button>
+          <button class="btn big" id="finaleMap">🗺 Market map</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="overlay" id="pauseOverlay">
+      <div class="card" style="max-width:460px">
+        <h2>⏸ Paused</h2>
+        <p class="sub">The lanterns wait for you.</p>
+        <div class="row">
+          <button class="btn big primary" id="pauseResume">▶ Resume</button>
+          <button class="btn big" id="pauseRestart">↻ Restart scene</button>
+          <button class="btn big" id="pauseMap">🗺 Map</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="overlay" id="loseOverlay">
+      <div class="card" style="max-width:520px">
+        <div style="font-size:46px;line-height:1">🕯️</div>
+        <h2 id="loseTitle">Out of time</h2>
+        <p class="sub" id="loseSub">The lanterns dimmed before you found them all.</p>
+        <div class="row">
+          <button class="btn big primary" id="loseRetry">↻ Try again</button>
+          <button class="btn big" id="loseMap">🗺 Market map</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <footer>
+    <div id="modes"></div>
+    <button class="btn" id="btnHint">💡 Hint <span class="badge" id="hintBadge">3</span></button>
+    <button class="btn" id="btnZoom">🔍 Zoom</button>
+    <button class="btn" id="btnMap">🗺 Map</button>
+    <button class="btn" id="btnPause">⏸</button>
+    <button class="btn" id="btnRestart">↻</button>
+    <button class="btn" id="btnSound">🔊</button>
+    <div id="log">Find the <b>12 differences</b> between the two panels. Tap either picture.</div>
+  </footer>
+</div>
+<script type="module" src="src/main.js"></script>
+</body>
+</html>
